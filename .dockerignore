@@ -1,0 +1,7 @@
+.git
+.env
+.env.example
+.claude
+transcripts.db
+__pycache__
+*.pyc
