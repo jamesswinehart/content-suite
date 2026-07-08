@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Beli Reel Transcriber</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #faf9f6;
+    --panel: #ffffff;
+    --border: #e0ddd6;
+    --text: #24221f;
+    --muted: #756f66;
+    --accent: #3399fe;
+    --error: #c0392b;
+    --success: #2f9959;
+    --heading-color: #134f5e;
+    --font-heading: "Playfair Display", Georgia, serif;
+    font-family: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  button, input, textarea, select { font-family: inherit; }
+  h1, h2 { font-family: var(--font-heading); color: var(--heading-color); font-weight: 800; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    padding: 2rem 1rem 4rem;
+  }
+  main {
+    max-width: 760px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-size: 1.9rem;
+    margin-bottom: 0.25rem;
+  }
+  p.subtitle {
+    color: var(--muted);
+    margin-top: 0;
+    margin-bottom: 1.5rem;
+    font-size: 0.9rem;
+  }
+  form {
+    display: flex;
+    gap: 0.5rem;
+  }
+  input[type="url"] {
+    flex: 1;
+    padding: 0.65rem 0.8rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    font-size: 0.95rem;
+  }
+  input[type="url"]:focus {
+    outline: 2px solid var(--accent);
+  }
+  button {
+    padding: 0.65rem 1.2rem;
+    border-radius: 8px;
+    border: none;
+    background: var(--accent);
+    color: white;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  #status {
+    margin-top: 1rem;
+    font-size: 0.9rem;
+    color: var(--muted);
+    display: none;
+  }
+  #status.visible { display: block; }
+  .spinner {
+    display: inline-block;
+    width: 0.8rem;
+    height: 0.8rem;
+    border: 2px solid var(--muted);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    margin-right: 0.4rem;
+    vertical-align: middle;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.2rem;
+    margin-top: 1.2rem;
+  }
+  .card h2 {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--heading-color);
+    margin: 0 0 0.6rem;
+  }
+  .card pre {
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    font-family: inherit;
+    margin: 0;
+    line-height: 1.5;
+  }
+  #result { display: none; }
+  #result.visible { display: block; }
+  #error-box {
+    display: none;
+    margin-top: 1rem;
+    padding: 0.8rem 1rem;
+    border-radius: 8px;
+    border: 1px solid var(--error);
+    color: var(--error);
+    font-size: 0.9rem;
+  }
+  #error-box.visible { display: block; }
+
+  details summary {
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  section.history {
+    margin-top: 3rem;
+  }
+  section.history h2 {
+    font-size: 1.3rem;
+    margin-bottom: 0.8rem;
+  }
+  .history-item {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    margin-bottom: 0.7rem;
+    background: var(--panel);
+  }
+  .history-item .meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-bottom: 0.4rem;
+  }
+  .history-item .meta a {
+    color: var(--muted);
+    text-decoration: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .badge {
+    display: inline-block;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+  .badge.success { background: rgba(79, 191, 122, 0.15); color: var(--success); }
+  .badge.error { background: rgba(227, 93, 93, 0.15); color: var(--error); }
+  .history-item p {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.4;
+  }
+  .empty {
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 0.4rem;
+    margin-bottom: 1rem;
+  }
+  .tab-btn {
+    padding: 0.45rem 0.9rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tab-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+  }
+  .mode-panel { display: none; }
+  .mode-panel.visible { display: block; }
+
+  #batch-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  textarea#batch-input {
+    padding: 0.65rem 0.8rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    font-size: 0.95rem;
+    font-family: inherit;
+    resize: vertical;
+    margin-bottom: 0.6rem;
+  }
+  textarea#batch-input:focus {
+    outline: 2px solid var(--accent);
+  }
+  #batch-form button {
+    align-self: flex-start;
+  }
+  #batch-status {
+    margin-top: 1rem;
+    font-size: 0.9rem;
+    color: var(--muted);
+    display: none;
+  }
+  #batch-status.visible { display: block; }
+  #batch-results {
+    margin-top: 1rem;
+  }
+  .badge.pending { background: rgba(154, 160, 172, 0.15); color: var(--muted); }
+  .muted-note {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Beli Reel Transcriber</h1>
+  <p class="subtitle">Paste an Instagram reel URL to download, transcribe, and clean up the transcript.</p>
+
+  <div class="tabs">
+    <button type="button" class="tab-btn active" data-mode="single">Single</button>
+    <button type="button" class="tab-btn" data-mode="batch">Batch</button>
+  </div>
+
+  <div id="single-mode" class="mode-panel visible">
+    <form id="transcribe-form">
+      <input type="url" id="url-input" name="url" placeholder="https://www.instagram.com/reel/..." required>
+      <button type="submit" id="submit-btn">Transcribe</button>
+    </form>
+
+    <div id="status"><span class="spinner"></span><span id="status-text">Working...</span></div>
+    <div id="error-box"></div>
+
+    <div id="result">
+      <div class="card">
+        <h2>Cleaned transcript</h2>
+        <pre id="cleaned-text"></pre>
+      </div>
+      <details class="card">
+        <summary>Show raw transcript</summary>
+        <pre id="raw-text" style="margin-top:0.6rem;"></pre>
+      </details>
+    </div>
+  </div>
+
+  <div id="batch-mode" class="mode-panel">
+    <form id="batch-form">
+      <textarea id="batch-input" rows="6" placeholder="Paste one Instagram reel URL per line...&#10;https://www.instagram.com/reel/abc&#10;https://www.instagram.com/reel/xyz" required></textarea>
+      <button type="submit" id="batch-submit-btn">Transcribe All</button>
+    </form>
+
+    <div id="batch-status"><span class="spinner"></span><span id="batch-status-text">Working...</span></div>
+    <div id="batch-results"></div>
+  </div>
+
+  <section class="history">
+    <h2>History</h2>
+    <div id="history-list">
+      {% if history %}
+        {% for item in history %}
+        <div class="history-item">
+          <div class="meta">
+            <a href="{{ item.url }}" target="_blank" rel="noopener">{{ item.url }}</a>
+            <span class="badge {{ item.status }}">{{ item.status }}</span>
+          </div>
+          {% if item.status == 'success' %}
+            <p>{{ item.cleaned_text }}</p>
+          {% else %}
+            <p style="color: var(--error);">{{ item.error }}</p>
+          {% endif %}
+        </div>
+        {% endfor %}
+      {% else %}
+        <p class="empty">No transcriptions yet.</p>
+      {% endif %}
+    </div>
+  </section>
+</main>
+
+<script>
+const form = document.getElementById('transcribe-form');
+const urlInput = document.getElementById('url-input');
+const submitBtn = document.getElementById('submit-btn');
+const statusBox = document.getElementById('status');
+const statusText = document.getElementById('status-text');
+const errorBox = document.getElementById('error-box');
+const resultBox = document.getElementById('result');
+const cleanedTextEl = document.getElementById('cleaned-text');
+const rawTextEl = document.getElementById('raw-text');
+const historyList = document.getElementById('history-list');
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function prependHistoryItem({ url, status, cleaned_text, error }) {
+  const emptyMsg = historyList.querySelector('.empty');
+  if (emptyMsg) emptyMsg.remove();
+
+  const item = document.createElement('div');
+  item.className = 'history-item';
+  const bodyHtml = status === 'success'
+    ? `<p>${escapeHtml(cleaned_text)}</p>`
+    : `<p style="color: var(--error);">${escapeHtml(error)}</p>`;
+  item.innerHTML = `
+    <div class="meta">
+      <a href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(url)}</a>
+      <span class="badge ${status}">${status}</span>
+    </div>
+    ${bodyHtml}
+  `;
+  historyList.prepend(item);
+}
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const url = urlInput.value.trim();
+  if (!url) return;
+
+  submitBtn.disabled = true;
+  statusBox.classList.add('visible');
+  statusText.textContent = 'Downloading, transcribing, and cleaning up... this can take a minute.';
+  errorBox.classList.remove('visible');
+  resultBox.classList.remove('visible');
+
+  try {
+    const res = await fetch('/transcribe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url }),
+    });
+    const data = await res.json();
+
+    if (!res.ok || data.status !== 'success') {
+      errorBox.textContent = data.error || 'Something went wrong.';
+      errorBox.classList.add('visible');
+      prependHistoryItem({ url, status: 'error', error: data.error });
+      return;
+    }
+
+    cleanedTextEl.textContent = data.cleaned_text;
+    rawTextEl.textContent = data.raw_text;
+    resultBox.classList.add('visible');
+    prependHistoryItem({ url, status: 'success', cleaned_text: data.cleaned_text });
+  } catch (err) {
+    errorBox.textContent = 'Network error: ' + err.message;
+    errorBox.classList.add('visible');
+  } finally {
+    submitBtn.disabled = false;
+    statusBox.classList.remove('visible');
+  }
+});
+
+// --- Tab switching ---
+const tabButtons = document.querySelectorAll('.tab-btn');
+const singleMode = document.getElementById('single-mode');
+const batchMode = document.getElementById('batch-mode');
+
+tabButtons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    tabButtons.forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    const isBatch = btn.dataset.mode === 'batch';
+    singleMode.classList.toggle('visible', !isBatch);
+    batchMode.classList.toggle('visible', isBatch);
+  });
+});
+
+// --- Batch mode ---
+const batchForm = document.getElementById('batch-form');
+const batchInput = document.getElementById('batch-input');
+const batchSubmitBtn = document.getElementById('batch-submit-btn');
+const batchStatus = document.getElementById('batch-status');
+const batchStatusText = document.getElementById('batch-status-text');
+const batchResults = document.getElementById('batch-results');
+
+function renderResultBody(item) {
+  return item.status === 'success'
+    ? `<p>${escapeHtml(item.cleaned_text)}</p>`
+    : `<p style="color: var(--error);">${escapeHtml(item.error)}</p>`;
+}
+
+batchForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+
+  const urls = [...new Set(
+    batchInput.value.split('\n').map((u) => u.trim()).filter(Boolean)
+  )];
+  if (!urls.length) return;
+
+  batchSubmitBtn.disabled = true;
+  batchResults.innerHTML = '';
+  batchStatus.classList.add('visible');
+  batchStatusText.textContent = `Processing 0 / ${urls.length}...`;
+
+  const rowByUrl = new Map();
+  urls.forEach((url) => {
+    const row = document.createElement('div');
+    row.className = 'history-item';
+    row.innerHTML = `
+      <div class="meta">
+        <a href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(url)}</a>
+        <span class="badge pending">pending</span>
+      </div>
+      <p class="muted-note">Waiting...</p>
+    `;
+    batchResults.appendChild(row);
+    rowByUrl.set(url, row);
+  });
+
+  let completed = 0;
+
+  try {
+    const res = await fetch('/transcribe/batch', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ urls }),
+    });
+
+    if (!res.ok || !res.body) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.error || `Request failed (${res.status})`);
+    }
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        const item = JSON.parse(line);
+        completed += 1;
+        batchStatusText.textContent = `Processing ${completed} / ${urls.length}...`;
+
+        const row = rowByUrl.get(item.url);
+        if (row) {
+          row.innerHTML = `
+            <div class="meta">
+              <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener">${escapeHtml(item.url)}</a>
+              <span class="badge ${item.status}">${item.status}</span>
+            </div>
+            ${renderResultBody(item)}
+          `;
+        }
+        prependHistoryItem(item);
+      }
+    }
+
+    batchStatusText.textContent = `Done: ${completed} / ${urls.length} processed.`;
+  } catch (err) {
+    batchStatusText.textContent = 'Batch error: ' + err.message;
+  } finally {
+    batchSubmitBtn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
