@@ -55,8 +55,8 @@ def require_login():
 CLEANUP_SYSTEM_PROMPT = """You clean up raw speech-to-text transcripts of Instagram Reels for the Beli app. Apply ONLY these rules, in order:
 
 1. Standardize "Belly" or "Belli" (any casing) to "Beli" - this is the app's name.
-2. Correct phonetically garbled restaurant and dish names. First identify the city or neighborhood the transcript is set in (stated directly, or implied by other venues, landmarks, or context mentioned). Use that location together with your knowledge of real restaurants, bars, and dishes there to resolve the correct name with confidence before falling back to a literal guess.
-3. If, even after considering the city context, you still cannot determine a real, correct name, use your best-effort standard spelling of what was phonetically said. Never mark uncertainty in the output - no "[?]", no brackets, no notes, no hedging of any kind. The correction rules above are a best-effort process; the final transcript text must always read as a clean, finished transcript.
+2. Correct phonetically garbled restaurant and dish names when you can identify the real name with reasonable confidence. First consider the city or neighborhood the transcript is set in (stated directly, or implied by other venues, landmarks, or context mentioned), and use that location together with your knowledge of real restaurants, bars, and dishes there to help resolve the correct name.
+3. If you aren't reasonably confident in a correction, leave the name as transcribed rather than guessing. Never mark uncertainty in the output - no "[?]", no brackets, no notes, no hedging of any kind. The final transcript text must always read as a clean, finished transcript.
 4. Fix obvious punctuation and capitalization mistakes that are artifacts of raw speech-to-text (sentence casing, missing periods/commas, etc).
 
 This is a cleanup pass, not a rewrite. Preserve the original phrasing, tone, filler words, and word choice in every other respect. Do not summarize, do not add commentary or notes, and do not explain your edits. Return ONLY the cleaned transcript text and nothing else."""
